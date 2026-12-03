@@ -9,3 +9,12 @@ def test_schema_package():
     normalize_all(entry_archive)
 
     assert entry_archive.data.message == 'Hello Markus!'
+
+from spm.schema_packages.schema_package import Device, JV
+
+device = Device(name = "pixel-1", sample_name="sample 1")
+
+jv = JV(current = [0.0,0.5,1.0],voltage=[1.0,1.5,2.0])
+device.processes.append(jv)
+
+print(device.m_to_json(indent=2))
