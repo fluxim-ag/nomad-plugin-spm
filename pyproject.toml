@@ -25,7 +25,10 @@ maintainers = [
 ]
 license = { file = "LICENSE" }
 dependencies = [
-    "nomad-lab>=1.4.3"
+    "nomad-lab>=1.4.3",
+    "nptdms",
+    "numpy",
+    "nptdms"
 ]
 
 [project.urls]
@@ -106,6 +109,7 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["PLC0415"] # import-outside-top-level
+"tests/**" = ["PLR2004"] # magic values are fine in assertions
 
 # this is entirely optional, you can remove this if you wish to
 [tool.ruff.format]

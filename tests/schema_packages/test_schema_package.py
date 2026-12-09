@@ -1,20 +1,40 @@
-import os.path
+import logging
 
-from nomad.client import normalize_all, parse
+from nomad.datamodel import EntryArchive
+
+from spm.schema_packages.schema_package import JV, Device, Stress
 
 
-def test_schema_package():
-    test_file = os.path.join('tests', 'data', 'test.archive.yaml')
-    entry_archive = parse(test_file)[0]
-    normalize_all(entry_archive)
+def normalized_device(upload, data_file, dut_index):
+    device = Device(name='pixel', data_file=data_file, dut_index=dut_index)
+    archive = EntryArchive(m_context=upload, data=device)
+    device.normalize(archive, logging.getLogger())
+    return device
 
-    assert entry_archive.data.message == 'Hello Markus!'
 
-from spm.schema_packages.schema_package import Device, JV
+def test_device_reads_jv_from_data_file(upload):
+    device = normalized_device(upload, 'jv.tdms', 1)
+    (process,) = device.processes
+    assert isinstance(process, JV)
+    assert process.step_type == 'JV'
+    assert len(process.current_forwards) == len(process.voltage_forwards) > 0
+    assert str(process.scan_rate.units) == 'volt / second'
 
-device = Device(name = "pixel-1", sample_name="sample 1")
 
-jv = JV(current = [0.0,0.5,1.0],voltage=[1.0,1.5,2.0])
-device.processes.append(jv)
+def test_device_reads_stress_from_data_file(upload):
+    device = normalized_device(upload, 'stressing.tdms', 0)
+    (process,) = device.processes
+    assert isinstance(process, Stress)
+    assert len(process.current) == len(process.time) > 0
+    assert process.setpoint_unit == 'V'
 
-print(device.m_to_json(indent=2))
+
+def test_normalizing_again_replaces_the_process(upload):
+    device = normalized_device(upload, 'jv.tdms', 0)
+    device.normalize(EntryArchive(m_context=upload, data=device), logging.getLogger())
+    assert len(device.processes) == 1
+
+
+def test_device_without_data_file_is_left_alone(upload):
+    device = normalized_device(upload, None, None)
+    assert device.processes == []
